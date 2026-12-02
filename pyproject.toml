@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "discosapp"
+version = "0.1.0"
+description = "Discos: espacio libre de las unidades conectadas, fácil de ver"
+requires-python = ">=3.10"
+dependencies = ["PySide6-Essentials>=6.6"]
+
+[project.gui-scripts]
+discos = "discosapp.inicio:main"
+
+[tool.setuptools.packages.find]
+include = ["discosapp*"]
+
+[tool.setuptools.package-data]
+discosapp = ["*.svg", "*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

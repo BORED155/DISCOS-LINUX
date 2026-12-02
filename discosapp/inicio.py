@@ -27,10 +27,17 @@ def cambiar_modo(modo):
     """Guarda la versión elegida y reinicia el programa en ella (el socket se cierra solo al reemplazar el proceso)."""
     MODO.parent.mkdir(parents=True, exist_ok=True)
     MODO.write_text(modo)
+    if getattr(sys, "frozen", False):  # versión empaquetada (.deb): el ejecutable ya arranca aquí
+        os.execv(sys.executable, [sys.executable])
     os.execv(sys.executable, [sys.executable, "-m", "discosapp.inicio"])
 
 
 def main():
+    if getattr(sys, "frozen", False):
+        # PyInstaller apunta LD_LIBRARY_PATH a sus librerías; xdg-open, gsettings y xprop deben usar las del sistema
+        os.environ.pop("LD_LIBRARY_PATH", None)
+        if "LD_LIBRARY_PATH_ORIG" in os.environ:
+            os.environ["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH_ORIG"]
     # Nombre abstracto: Linux lo libera solo al cerrarse. Si ya hay una copia, se le avisa para que se muestre.
     yo = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:

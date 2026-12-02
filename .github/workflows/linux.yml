@@ -1,0 +1,45 @@
+name: Instalador Linux
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  deb:
+    runs-on: ubuntu-22.04  # glibc antigua: el .deb sirve en Zorin 17 / Ubuntu 22.04 y más nuevos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0
+          python -m pip install --upgrade pip
+          pip install . pyinstaller pytest
+      - name: Pruebas
+        run: QT_QPA_PLATFORM=offscreen python -m pytest -q
+      - name: Armar el ejecutable
+        run: >
+          pyinstaller --noconfirm --windowed --onedir --name discos --paths .
+          --hidden-import discosapp.__main__ --hidden-import discosapp.basico
+          --add-data "discosapp/icono.svg:discosapp" --add-data "discosapp/icono.png:discosapp"
+          empaquetar/lanzador.py
+      - name: Armar el .deb
+        run: sh empaquetar/deb.sh "${GITHUB_REF_NAME#v}"
+        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Armar el .deb (prueba)
+        run: sh empaquetar/deb.sh 0.0.0
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discos-deb
+          path: "*.deb"
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: "*.deb"

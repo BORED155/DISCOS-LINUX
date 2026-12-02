@@ -1,3 +1,7 @@
+import os
+
+import pytest
+
 from discosapp import nucleo
 
 DATOS = {"blockdevices": [
@@ -61,6 +65,7 @@ def test_salud_ata():
     assert nucleo.salud_ata([], False, 0) == (None, "Buena")  # disco duro: sin % de vida
 
 
+@pytest.mark.skipif(not os.path.exists("/dev/nvme0n1"), reason="sin disco NVMe")
 def test_salud_real():
     pct, estado, horas = nucleo.salud("nvme0n1")
     assert estado and 0 <= pct <= 100 and horas > 0
@@ -88,6 +93,13 @@ def test_cifrado_y_serie():
     assert not nucleo.unidades(DATOS)[0]["cifrado"]
 
 
+def test_normalizar_lsblk_viejo():
+    d = {"size": "100", "fsavail": "", "rm": "1", "rota": "0", "children": [{"size": "40", "hotplug": "0"}]}
+    nucleo.normalizar(d)
+    assert d == {"size": 100, "fsavail": None, "rm": True, "rota": False, "children": [{"size": 40, "hotplug": False}]}
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/nvme0n1"), reason="sin disco NVMe")
 def test_detalle():
     assert nucleo.bruto_ata(46_000_000_000, 2) == "12 777 h" and nucleo.bruto_ata(310150, 4) == "37 °C"
     assert nucleo.detalle("no-existe") == ([], [], [])

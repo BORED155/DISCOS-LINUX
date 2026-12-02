@@ -15,7 +15,22 @@ GENERICOS = {"Microsoft basic data": "Datos", "HPFS/NTFS/exFAT": "Datos", "W95 F
 
 def leer():
     r = subprocess.run(["lsblk", "-J", "-b", "-o", COLUMNAS], capture_output=True, text=True, timeout=10)
-    return json.loads(r.stdout or "{}")
+    datos = json.loads(r.stdout or "{}")
+    for d in datos.get("blockdevices", []):
+        normalizar(d)
+    return datos
+
+
+def normalizar(d):
+    """lsblk anterior a 2.38 (Ubuntu 22.04, Zorin 17) da números como texto y "0"/"1" en vez de true/false."""
+    for k in ("size", "fsavail", "fssize"):
+        if isinstance(d.get(k), str):
+            d[k] = int(d[k]) if d[k].isdigit() else None
+    for k in ("rm", "hotplug", "rota"):
+        if isinstance(d.get(k), str):
+            d[k] = d[k] == "1"
+    for h in d.get("children", []):
+        normalizar(h)
 
 
 def tipo_de(d):
